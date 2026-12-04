@@ -8,7 +8,7 @@ public final class Roles {
 
     public static final String ADMIN = "admin";
     public static final String AGRICULTOR = "Agricultores";
-    public static final String COMPRADOR = "Compradores";
+    public static final String COMPRADOR = "Comprador";
 
     /** Rol que recibe quien se registra sin indicar uno. */
     public static final String POR_DEFECTO = AGRICULTOR;

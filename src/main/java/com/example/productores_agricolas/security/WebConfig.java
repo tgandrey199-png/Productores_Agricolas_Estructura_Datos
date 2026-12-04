@@ -1,8 +1,10 @@
+
 package com.example.productores_agricolas.security;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -15,16 +17,22 @@ public class WebConfig implements WebMvcConfigurer {
     private final AuthInterceptor authInterceptor;
     private final String[] origenes;
 
-    public WebConfig(AuthInterceptor authInterceptor,
-                     @Value("${app.cors.origenes:}") String origenesConfigurados) {
+    public WebConfig(
+            AuthInterceptor authInterceptor,
+            @Value("${app.cors.origenes:}") String origenesConfigurados
+    ) {
         this.authInterceptor = authInterceptor;
 
-        // Siempre se acepta localhost (desarrollo) + las URLs de CORS_ORIGENES (Vercel). Nunca "*".
-        List<String> lista = new ArrayList<>(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        // Se acepta localhost y las URLs configuradas de Vercel.
+        List<String> lista = new ArrayList<>(
+                List.of("http://localhost:*", "http://127.0.0.1:*")
+        );
+
         Arrays.stream(origenesConfigurados.split(","))
                 .map(String::trim)
                 .filter(o -> !o.isEmpty() && !o.equals("*"))
                 .forEach(lista::add);
+
         this.origenes = lista.toArray(String[]::new);
     }
 
@@ -32,7 +40,13 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/registro", "/api/health", "/api/health/**");
+                .excludePathPatterns(
+                        "/api/auth/login",
+                        "/api/auth/registro",
+                        "/api/auth/roles",
+                        "/api/health",
+                        "/api/health/**"
+                );
     }
 
     @Override
@@ -43,3 +57,4 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("Authorization", "Content-Type");
     }
 }
+
