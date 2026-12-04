@@ -1,66 +1,65 @@
 package com.example.productores_agricolas.services;
 
-import com.example.productores_agricolas.dto.CreatePedidoRequest;
+import com.example.productores_agricolas.dto.PedidoRequest;
 import com.example.productores_agricolas.models.Pedido;
-import org.springframework.stereotype.Service;
-
+import com.example.productores_agricolas.repositories.PedidoRepository;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedList;
+import java.time.ZoneId;
 import java.util.List;
-import java.util.Queue;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PedidoService {
 
-    // USAMOS UNA COLA (QUEUE) COMO DICE LA RÚBRICA
-    private final Queue<Pedido> pedidos = new LinkedList<>();
-    private Long nextId = 1L;
+    private static final String ESTADO_POR_DEFECTO = "Pendiente";
+    private static final ZoneId ZONA_MEXICO = ZoneId.of("America/Mexico_City");
 
-    public PedidoService() {
-        crearInterno(1L, 500.0, "Av. Reforma 123");
-        crearInterno(2L, 1200.50, "Calle Hidalgo 456");
-        crearInterno(3L, 350.0, "Col. Centro 789");
+    private final PedidoRepository pedidos;
+
+    public PedidoService(PedidoRepository pedidos) {
+        this.pedidos = pedidos;
     }
 
-    private void crearInterno(Long idComprador, Double total, String direccion) {
-        Pedido p = new Pedido();
-        p.setId(nextId++);
-        p.setIdComprador(idComprador);
-        p.setFechaPedido(LocalDate.now());
-        p.setFechaEntregaSolicitada(LocalDate.now().plusDays(3));
-        p.setDireccionEntrega(direccion);
-        p.setImporteTotal(total);
-        p.setEstado("PENDIENTE");
-        p.setObservaciones("Pedido de prueba");
-        pedidos.add(p); // Agregamos a la cola
+    public List<Pedido> listar() {
+        return pedidos.listar();
     }
 
-    public List<Pedido> obtenerTodos() {
-        // Convertimos la cola a Lista para que Spring Boot lo regrese como JSON
-        return new ArrayList<>(pedidos);
+    public Pedido obtenerPorId(int id) {
+        return pedidos.buscarPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
     }
 
-    public Pedido obtenerPorId(Long id) {
-        // Buscamos en la cola
-        return pedidos.stream()
-                .filter(p -> p.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+    public Pedido crear(PedidoRequest request) {
+        LocalDate fechaPedido = request.fechaPedido() != null ? request.fechaPedido() : LocalDate.now(ZONA_MEXICO);
+        validarFechas(fechaPedido, request.fechaEntregaSolicitada());
+        int id = pedidos.crear(request, fechaPedido, estadoDe(request.estadoPedido()));
+        return obtenerPorId(id);
     }
 
-    public Pedido crear(CreatePedidoRequest req) {
-        Pedido p = new Pedido();
-        p.setId(nextId++);
-        p.setIdComprador(req.getIdComprador());
-        p.setFechaPedido(LocalDate.now());
-        p.setFechaEntregaSolicitada(req.getFechaEntregaSolicitada());
-        p.setDireccionEntrega(req.getDireccionEntrega());
-        p.setImporteTotal(req.getImporteTotal());
-        p.setEstado("PENDIENTE");
-        p.setObservaciones(req.getObservaciones());
+    public Pedido actualizar(int id, PedidoRequest request) {
+        Pedido actual = obtenerPorId(id); // 404 si no existe
+        LocalDate fechaPedido = request.fechaPedido() != null ? request.fechaPedido() : actual.fechaPedido();
+        validarFechas(fechaPedido, request.fechaEntregaSolicitada());
+        pedidos.actualizar(id, request, fechaPedido, estadoDe(request.estadoPedido()));
+        return obtenerPorId(id);
+    }
 
-        pedidos.add(p); // Agregamos a la cola
-        return p;
+    public void eliminar(int id) {
+        if (!pedidos.eliminar(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado");
+        }
+    }
+
+    private void validarFechas(LocalDate fechaPedido, LocalDate fechaEntrega) {
+        if (fechaPedido != null && fechaEntrega != null && fechaEntrega.isBefore(fechaPedido)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La fecha de entrega no puede ser anterior a la fecha del pedido");
+        }
+    }
+
+    private String estadoDe(String estado) {
+        return estado == null || estado.isBlank() ? ESTADO_POR_DEFECTO : estado.trim();
     }
 }

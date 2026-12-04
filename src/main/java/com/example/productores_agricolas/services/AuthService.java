@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import security.roles;
+import com.example.productores_agricolas.security.Roles;
 
 @Service
 public class AuthService {
@@ -29,10 +29,10 @@ public class AuthService {
         String correo = request.email().trim().toLowerCase();
         String password = request.password();
         String rol = request.role() == null || request.role().isBlank()
-                ? roles.POR_DEFECTO
-                : request.role().trim().toLowerCase();
+                ? Roles.POR_DEFECTO
+                : request.role().trim();
 
-        if (rol.equalsIgnoreCase(roles.ADMIN)) {
+        if (rol.equalsIgnoreCase(Roles.ADMIN)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede registrar una cuenta de admin");
         }
         if (!usuarios.existeRol(rol)) {

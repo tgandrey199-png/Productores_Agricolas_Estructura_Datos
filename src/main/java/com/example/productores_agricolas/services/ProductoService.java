@@ -1,58 +1,59 @@
 package com.example.productores_agricolas.services;
 
-import com.example.productores_agricolas.dto.CreateProductoRequest;
+import com.example.productores_agricolas.dto.ProductoRequest;
 import com.example.productores_agricolas.models.Producto;
-import com.example.productores_agricolas.structures.MiListaLigada;
-import org.springframework.stereotype.Service;
-
+import com.example.productores_agricolas.repositories.ProductoRepository;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ProductoService {
 
-    private final MiListaLigada<Producto> productos = new MiListaLigada<>();
-    private Long nextId = 1L;
+    private static final String ESTADO_POR_DEFECTO = "Activo";
 
-    public ProductoService() {
-        crearInterno("Manzana", "Manzana roja fresca", "Kg", "Frutas", "Otoño");
-        crearInterno("Lechuga", "Lechuga orgánica", "Pieza", "Verduras", "Todo el año");
-        crearInterno("Maíz", "Maíz blanco", "Kg", "Cereales", "Primavera");
+    private final ProductoRepository productos;
+
+    public ProductoService(ProductoRepository productos) {
+        this.productos = productos;
     }
 
-    private void crearInterno(String nombre, String desc, String unidad, String cat, String temporada) {
-        Producto p = new Producto();
-        p.setId(nextId++);
-        p.setNombreProducto(nombre);
-        p.setDescripcion(desc);
-        p.setUnidadMedida(unidad);
-        p.setCategoria(cat);
-        p.setTemporadaProduccion(temporada);
-        p.setEstado("DISPONIBLE");
-        productos.agregar(p);
+    public List<Producto> listar() {
+        return productos.listar();
     }
 
-    public List<Producto> obtenerTodos() {
-        return productos.toList();
+    public Producto obtenerPorId(int id) {
+        return productos.buscarPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
     }
 
-    public Producto obtenerPorId(Long id) {
-        return productos.toList().stream()
-                .filter(p -> p.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+    public Producto crear(ProductoRequest request) {
+        validarCategoria(request.idCategoria());
+        int id = productos.crear(request, estadoDe(request.estado()));
+        return obtenerPorId(id);
     }
 
-    public Producto crear(CreateProductoRequest req) {
-        Producto p = new Producto();
-        p.setId(nextId++);
-        p.setNombreProducto(req.getNombreProducto());
-        p.setDescripcion(req.getDescripcion());
-        p.setUnidadMedida(req.getUnidadMedida());
-        p.setCategoria(req.getCategoria());
-        p.setTemporadaProduccion(req.getTemporadaProduccion());
-        p.setEstado("DISPONIBLE");
+    public Producto actualizar(int id, ProductoRequest request) {
+        obtenerPorId(id); // 404 si no existe
+        validarCategoria(request.idCategoria());
+        productos.actualizar(id, request, estadoDe(request.estado()));
+        return obtenerPorId(id);
+    }
 
-        productos.agregar(p);
-        return p;
+    public void eliminar(int id) {
+        if (!productos.eliminar(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado");
+        }
+    }
+
+    private void validarCategoria(int idCategoria) {
+        if (!productos.existeCategoria(idCategoria)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La categoría no existe");
+        }
+    }
+
+    private String estadoDe(String estado) {
+        return estado == null || estado.isBlank() ? ESTADO_POR_DEFECTO : estado.trim();
     }
 }

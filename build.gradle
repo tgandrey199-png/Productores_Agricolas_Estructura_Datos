@@ -31,3 +31,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Solo generar el jar ejecutable (para Docker/Render)
+tasks.named('jar') {
+	enabled = false
+}

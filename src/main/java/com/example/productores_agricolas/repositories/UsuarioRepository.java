@@ -1,6 +1,7 @@
 package com.example.productores_agricolas.repositories;
 
 import com.example.productores_agricolas.models.Usuario;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -29,6 +30,10 @@ public class UsuarioRepository {
             JOIN roles r ON r.id_rol = u.id_rol
             """;
 
+    public List<Usuario> listar() {
+        return jdbc.query(SELECT + " ORDER BY u.id_usuario", MAPPER);
+    }
+
     public Optional<Usuario> buscarPorId(int id) {
         return jdbc.query(SELECT + " WHERE u.id_usuario = ?", MAPPER, id).stream().findFirst();
     }
@@ -44,7 +49,7 @@ public class UsuarioRepository {
     }
 
     public boolean existeRol(String rol) {
-        String sql = "SELECT COUNT(*) FROM roles WHERE nombre_rol = ? AND estado = 'activo'";
+        String sql = "SELECT COUNT(*) FROM roles WHERE LOWER(nombre_rol) = LOWER(?) AND LOWER(estado) = 'activo'";
         Integer count = jdbc.queryForObject(sql, Integer.class, rol);
         return count != null && count > 0;
     }
@@ -52,7 +57,7 @@ public class UsuarioRepository {
     public Usuario crear(String nombre, String correo, String contrasenaHash, String rol) {
         String sql = """
                 INSERT INTO usuarios (nombre_usuario, correo, contrasena_hash, id_rol)
-                VALUES (?, ?, ?, (SELECT id_rol FROM roles WHERE nombre_rol = ?))
+                VALUES (?, ?, ?, (SELECT id_rol FROM roles WHERE LOWER(nombre_rol) = LOWER(?)))
                 RETURNING id_usuario
                 """;
         Integer id = jdbc.queryForObject(sql, Integer.class, nombre, correo, contrasenaHash, rol);

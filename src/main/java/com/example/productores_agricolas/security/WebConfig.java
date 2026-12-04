@@ -1,5 +1,8 @@
 package com.example.productores_agricolas.security;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -12,11 +15,17 @@ public class WebConfig implements WebMvcConfigurer {
     private final AuthInterceptor authInterceptor;
     private final String[] origenes;
 
-    public WebConfig(
-            AuthInterceptor authInterceptor,
-            @Value("${app.cors.origenes:http://localhost:*}") String[] origenes) {
+    public WebConfig(AuthInterceptor authInterceptor,
+                     @Value("${app.cors.origenes:}") String origenesConfigurados) {
         this.authInterceptor = authInterceptor;
-        this.origenes = origenes;
+
+        // Siempre se acepta localhost (desarrollo) + las URLs de CORS_ORIGENES (Vercel). Nunca "*".
+        List<String> lista = new ArrayList<>(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        Arrays.stream(origenesConfigurados.split(","))
+                .map(String::trim)
+                .filter(o -> !o.isEmpty() && !o.equals("*"))
+                .forEach(lista::add);
+        this.origenes = lista.toArray(String[]::new);
     }
 
     @Override
@@ -31,6 +40,6 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(origenes)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*");
+                .allowedHeaders("Authorization", "Content-Type");
     }
 }

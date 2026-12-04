@@ -1,38 +1,35 @@
 package com.example.productores_agricolas.controllers;
 
-import com.example.productores_agricolas.dto.CreateUsuarioRequest;
-import com.example.productores_agricolas.models.Usuario;
+import com.example.productores_agricolas.dto.UsuarioResponse;
+import com.example.productores_agricolas.security.RequiereRol;
+import com.example.productores_agricolas.security.Roles;
 import com.example.productores_agricolas.services.UsuarioService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+/** Los usuarios se crean con POST /api/auth/registro (contraseña con BCrypt). */
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping({"/api/usuarios", "/api/Usuario"})
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
 
-    // Inyección de dependencias por constructor
     public UsuarioController(UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
     }
 
     @GetMapping
-    public ResponseEntity<List<Usuario>> obtenerTodos() {
-        return ResponseEntity.ok(usuarioService.obtenerTodos());
+    @RequiereRol(Roles.ADMIN)
+    public List<UsuarioResponse> listar() {
+        return usuarioService.listar();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> obtenerPorId(@PathVariable Long id) {
-        Usuario u = usuarioService.obtenerPorId(id);
-        if (u == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(u);
-    }
-
-    @PostMapping
-    public ResponseEntity<Usuario> crear(@RequestBody CreateUsuarioRequest request) {
-        return ResponseEntity.status(201).body(usuarioService.crear(request));
+    @RequiereRol(Roles.ADMIN)
+    public UsuarioResponse obtenerPorId(@PathVariable int id) {
+        return usuarioService.obtenerPorId(id);
     }
 }

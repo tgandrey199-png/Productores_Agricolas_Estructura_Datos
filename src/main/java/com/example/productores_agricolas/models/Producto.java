@@ -1,27 +1,14 @@
 package com.example.productores_agricolas.models;
 
-public class Producto {
-    private Long id;
-    private String nombreProducto;
-    private String descripcion;
-    private String unidadMedida;
-    private String categoria;
-    private String temporadaProduccion;
-    private String estado;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
-    // Getters y Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getNombreProducto() { return nombreProducto; }
-    public void setNombreProducto(String nombreProducto) { this.nombreProducto = nombreProducto; }
-    public String getDescripcion() { return descripcion; }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
-    public String getUnidadMedida() { return unidadMedida; }
-    public void setUnidadMedida(String unidadMedida) { this.unidadMedida = unidadMedida; }
-    public String getCategoria() { return categoria; }
-    public void setCategoria(String categoria) { this.categoria = categoria; }
-    public String getTemporadaProduccion() { return temporadaProduccion; }
-    public void setTemporadaProduccion(String temporadaProduccion) { this.temporadaProduccion = temporadaProduccion; }
-    public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
+/** Lo que sale de la API. Las llaves JSON son los nombres de columna que usa el frontend. */
+public record Producto(
+        @JsonProperty("IDProducto") int id,
+        @JsonProperty("Nombre_producto") String nombreProducto,
+        @JsonProperty("Descripcion") String descripcion,
+        @JsonProperty("Unidad_medida") String unidadMedida,
+        @JsonProperty("Temporada_produccion") String temporadaProduccion,
+        @JsonProperty("Estado") String estado,
+        @JsonProperty("IDCategoria") Integer idCategoria) {
 }
