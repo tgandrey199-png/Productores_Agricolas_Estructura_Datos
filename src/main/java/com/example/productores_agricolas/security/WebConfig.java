@@ -23,11 +23,15 @@ public class WebConfig implements WebMvcConfigurer {
     ) {
         this.authInterceptor = authInterceptor;
 
-        // Se acepta localhost y las URLs configuradas de Vercel.
+        // Orígenes permitidos para desarrollo local.
         List<String> lista = new ArrayList<>(
-                List.of("http://localhost:*", "http://127.0.0.1:*")
+                List.of(
+                        "http://localhost:*",
+                        "http://127.0.0.1:*"
+                )
         );
 
+        // Agregar los orígenes configurados en Render.
         Arrays.stream(origenesConfigurados.split(","))
                 .map(String::trim)
                 .filter(o -> !o.isEmpty() && !o.equals("*"))
@@ -38,6 +42,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
@@ -51,10 +56,20 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(origenes)
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("Authorization", "Content-Type");
+                .allowedMethods(
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE",
+                        "OPTIONS"
+                )
+                .allowedHeaders("*")
+                .allowCredentials(true)
+                .maxAge(3600);
     }
 }
 
